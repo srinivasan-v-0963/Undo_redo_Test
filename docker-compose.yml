@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mysql_binlog_test
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: undo_redo_test
+      MYSQL_USER: testuser
+      MYSQL_PASSWORD: testpassword
+    ports:
+      - "3306:3306"
+    volumes:
+      # Mount custom MySQL configuration
+      - ./my.cnf:/etc/mysql/conf.d/custom.cnf
+      # Mount schema initialization script
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      # Persist MySQL data
+      - mysql_data:/var/lib/mysql
+      # Mount test scripts directory
+      - ./scripts:/scripts
+    command: --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mysql_data:
+    driver: local
